@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>JP Residency Portal</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(120deg, #2980b9, #6dd5fa, #ffffff);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container {
+      width: 400px;
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+    }
+    h2 {
+      text-align: center;
+      color: #2980b9;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+    button {
+      background: #2980b9;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:disabled {
+      background: #999;
+    }
+    hr {
+      margin: 20px 0;
+    }
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>JP Residency Portal</h2>
+
+    <!-- Registration -->
+    <form id="registrationForm">
+      <h3>New Registration</h3>
+      <input type="text" id="fullName" placeholder="Full Name" required>
+      <input type="text" id="aadhaar" placeholder="Aadhaar Number" required>
+      <input type="text" id="mobile" placeholder="Mobile Number" required>
+      <select id="gender" required>
+        <option value="">Select Gender</option>
+        <option>Male</option>
+        <option>Female</option>
+        <option>Other</option>
+      </select>
+      <input type="text" id="address" placeholder="Address" required>
+      <input type="password" id="password" placeholder="Password" required>
+      <button type="submit" id="submitBtn">Submit Details</button>
+    </form>
+
+    <hr>
+
+    <!-- Login -->
+    <form id="loginForm">
+      <h3>User Login</h3>
+      <input type="text" id="loginRegNo" placeholder="Registration Number" required>
+      <input type="password" id="loginPassword" placeholder="Password" required>
+      <button type="submit">Login</button>
+    </form>
+
+    <hr>
+
+    <!-- Owner -->
+    <form id="ownerForm">
+      <h3>Owner Login</h3>
+      <input type="password" id="ownerPassword" placeholder="Owner Password" required>
+      <button type="submit">Login as Owner</button>
+    </form>
+
+    <!-- Owner Panel -->
+    <div id="ownerPanel" class="hidden">
+      <h3>Owner Panel</h3>
+      <input type="text" id="editRegNo" placeholder="Registration Number">
+      <input type="text" id="newAddress" placeholder="New Address">
+      <button id="updateBtn">Update Address</button>
+    </div>
+  </div>
+
+  <!-- Firebase -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import { getFirestore, setDoc, doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+    // 🔹 Firebase Config (your second project)
+    const firebaseConfig = {
+      apiKey: "AIzaSyB-e_jlc5bQHfoGZj75oHh-3Pf6YfP4dl4",
+      authDomain: "jp-residency-7c40a.firebaseapp.com",
+      projectId: "jp-residency-7c40a",
+      storageBucket: "jp-residency-7c40a.firebasestorage.app",
+      messagingSenderId: "509355957860",
+      appId: "1:509355957860:web:aa4b3353966dd39f62c971"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // 🔹 Registration (Async/Await)
+    document.getElementById("registrationForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.innerText = "Submitting...";
+
+      try {
+        const regNo = "REG" + Date.now();
+        await setDoc(doc(db, "users", regNo), {
+          fullName: document.getElementById("fullName").value,
+          aadhaar: document.getElementById("aadhaar").value,
+          mobile: document.getElementById("mobile").value,
+          gender: document.getElementById("gender").value,
+          address: document.getElementById("address").value,
+          password: document.getElementById("password").value,
+          regNo: regNo
+        });
+
+        alert("✅ Registration successful!\nYour Registration Number is: " + regNo);
+        document.getElementById("registrationForm").reset();
+      } catch (err) {
+        console.error("Error during registration:", err);
+        alert("Error: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "Submit Details";
+      }
+    });
+
+    // 🔹 User Login
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const regNo = document.getElementById("loginRegNo").value;
+        const pwd = document.getElementById("loginPassword").value;
+        const snap = await getDoc(doc(db, "users", regNo));
+
+        if (snap.exists() && snap.data().password === pwd) {
+          alert("✅ Welcome " + snap.data().fullName);
+        } else {
+          alert("❌ Invalid Registration Number or Password");
+        }
+      } catch (err) {
+        console.error("Login error:", err);
+        alert("Error: " + err.message);
+      }
+    });
+
+    // 🔹 Owner Login
+    document.getElementById("ownerForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (document.getElementById("ownerPassword").value === "owner123") {
+        document.getElementById("ownerPanel").classList.remove("hidden");
+      } else {
+        alert("❌ Wrong owner password!");
+      }
+    });
+
+    // 🔹 Owner Update
+    document.getElementById("updateBtn").addEventListener("click", async () => {
+      try {
+        const regNo = document.getElementById("editRegNo").value;
+        const newAddr = document.getElementById("newAddress").value;
+        await updateDoc(doc(db, "users", regNo), { address: newAddr });
+        alert("✅ Address updated for " + regNo);
+      } catch (err) {
+        console.error("Update error:", err);
+        alert("Error: " + err.message);
+      }
+    });
+  </script>
+</body>
+</html>
